@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Télé Radio">
+<title>Ma télé et ma radio</title>
+<link rel="apple-touch-icon" href="icone-ubuntu.png">
+<style>
+:root{--bg:#0f0f11;--card:#1c1c1f;--line:#2c2c30;--ink:#f2f2f4;--mut:#8d8d93;--acc:#ff8a00;--chip:#2a2a2e;--star:#ffcc00}
+html.clair{--bg:#f2f2f7;--card:#fff;--line:#e2e2e7;--ink:#111;--mut:#6c6c72;--chip:#e6e6eb}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,"SF Pro Text",Inter,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit}
+#top{padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;flex-shrink:0}
+.row1{display:flex;align-items:center;gap:8px}
+.row1 h1{flex:1;font-size:24px;margin:0;font-weight:700}
+.row1 small{display:block;font-size:11px;color:var(--mut);font-weight:400}
+.ib{width:38px;height:38px;border-radius:50%;border:0;background:var(--chip);display:grid;place-items:center;padding:0}
+.ib svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#tabs{display:flex;gap:8px;margin:10px 0 8px}
+#tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:10px;background:var(--chip);font-weight:600;font-size:16px}
+#tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#tabs button.on{background:var(--acc);color:#fff}
+#q{width:100%;border:0;border-radius:10px;padding:10px 12px;background:var(--chip);color:var(--ink);font-size:16px;outline:none}
+#chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+#chips::-webkit-scrollbar{display:none}
+#chips button{flex-shrink:0;border:0;border-radius:999px;padding:6px 12px;background:var(--chip);font-size:13px;color:var(--mut)}
+#chips button.on{background:var(--ink);color:var(--bg)}
+#wrap{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#screen{display:none;background:#000;flex-shrink:0;position:relative}
+#screen.on{display:block}
+#screen video{width:100%;aspect-ratio:16/9;display:block;background:#000}
+#screen .cap{position:absolute;left:10px;top:8px;font-size:12px;color:#fff;background:rgba(0,0,0,.5);padding:3px 8px;border-radius:6px;pointer-events:none}
+#list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 14px 16px}
+.grp{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:14px 4px 6px}
+.it{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:12px;padding:10px 10px 10px 12px;margin-bottom:6px;cursor:pointer}
+.it.play{outline:2px solid var(--acc)}
+.tile{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font-weight:700;color:#fff;font-size:15px;flex-shrink:0}
+.tx{flex:1}
+.tx b{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx span{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st,.del,.addc{border:0;background:none;font-size:22px;padding:4px 6px;color:var(--mut);line-height:1}
+.st.on{color:var(--star)}
+.del{font-size:18px}
+.addc{color:var(--acc);font-size:26px}
+.empty{color:var(--mut);text-align:center;padding:30px 10px;font-size:14px}
+.more{display:block;width:100%;margin:14px 0 4px;border:1px dashed var(--line);background:none;border-radius:12px;padding:12px;color:var(--acc);font-weight:600}
+#bar{display:none;align-items:center;gap:12px;background:var(--card);border-top:1px solid var(--line);padding:10px 14px max(env(safe-area-inset-bottom),10px);flex-shrink:0}
+#bar.on{display:flex}
+#bar .tx b{font-size:15px}
+#pp{width:46px;height:46px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:grid;place-items:center}
+#pp svg{width:22px;height:22px;fill:#fff}
+.sig{text-align:center;font-size:11px;color:var(--mut);margin:16px 0 4px}
+/* fenêtres */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.modal.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px max(env(safe-area-inset-bottom),16px);max-height:85vh;display:flex;flex-direction:column}
+.sheet h2{margin:0 0 12px;font-size:18px}
+.sheet input{width:100%;border:0;border-radius:10px;padding:11px 12px;background:var(--chip);color:var(--ink);font-size:16px;margin-bottom:10px;outline:none}
+.sheet .btns{display:flex;gap:8px;margin-top:4px}
+.sheet .btns button{flex:1;border:0;border-radius:12px;padding:12px;font-weight:600;background:var(--chip)}
+.sheet .btns .ok{background:var(--acc);color:#fff}
+.sheet .note{font-size:12px;color:var(--mut);margin:0 0 10px}
+#res{overflow-y:auto;margin:6px 0 10px;flex:1}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:#333;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:10;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+/* iPad et grand écran : liste à gauche, image à droite */
+@media (min-width:760px){
+ #wrap{flex-direction:row}
+ #list{order:1;width:380px;flex:0 0 380px;border-right:1px solid var(--line)}
+ #screen{order:2;flex:1;display:flex;align-items:center;justify-content:center}
+ #screen:not(.on)::after{content:"Choisis une chaîne dans la liste";color:#777;font-size:15px}
+ #screen.idle{display:flex}
+ body.radio #list{flex:1;width:auto;border-right:0}
+ body.radio #screen{display:none}
+ #screen video{max-height:100%}
+ #top{padding-left:20px;padding-right:20px}
+ #tabs{max-width:420px}
+}
+</style></head><body>
+<div id="top">
+ <div class="row1">
+  <h1><span id="ttl">Radio</span><small>Ma télé et ma radio · par Mouloud</small></h1>
+  <button class="ib" id="add" aria-label="Ajouter"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="ib" id="theme" aria-label="Sombre ou clair"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+ </div>
+ <div id="tabs">
+  <button data-m="radio"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8l10-5"/><circle cx="15.5" cy="14" r="2.5"/><path d="M6 12h4M6 15h4"/></svg>Radio</button>
+  <button data-m="tele"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8M12 18v3"/></svg>Télé</button>
+ </div>
+ <input id="q" type="search" placeholder="Chercher une chaîne" autocomplete="off">
+ <div id="chips"></div>
+</div>
+<div id="wrap">
+ <div id="screen" class="idle"><video id="vid" playsinline controls></video><div class="cap" id="cap"></div></div>
+ <div id="list"></div>
+</div>
+<div id="bar"><div class="tile" id="btile"></div><div class="tx"><b id="bname"></b><span id="binfo"></span></div><button id="pp" aria-label="Lecture ou pause"></button></div>
+<audio id="aud" preload="none"></audio>
+
+<div class="modal" id="mAdd"><div class="sheet">
+ <h2 id="addT">Ajouter une station</h2>
+ <input id="aNom" placeholder="Nom (ex. Radio Ville-Marie)">
+ <input id="aUrl" placeholder="Adresse du flux (https://…)" inputmode="url" autocapitalize="off" autocorrect="off">
+ <p class="note">Ou cherche dans le catalogue gratuit en ligne et ajoute d'un toucher.</p>
+ <div class="btns"><button id="aNo">Annuler</button><button id="aCat">Catalogue</button><button class="ok" id="aOk">Ajouter</button></div>
+</div></div>
+
+<div class="modal" id="mCat"><div class="sheet">
+ <h2 id="catT">Catalogue</h2>
+ <input id="cq" type="search" placeholder="Nom, ville ou genre" autocomplete="off">
+ <div id="res"></div>
+ <div class="btns"><button id="cNo">Fermer</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+{
+const TV=[{"g": "Québec et Canada", "n": "ICI RDI", "d": "Radio-Canada · Information continue", "u": ["https://rcavlive.akamaized.net/hls/live/704025/xcanrdi/master.m3u8"]}, {"g": "Québec et Canada", "n": "ICI Télé Montréal", "d": "Radio-Canada · Réservée au Canada", "u": ["https://rcavlive-dai.akamaized.net/hls/live/696614/cancbftprem/master.m3u8", "https://amdici.akamaized.net/hls/live/873426/ICI-Live-Stream/master.m3u8"]}, {"g": "Québec et Canada", "n": "TVA", "d": "Réservée au Canada", "u": ["https://tvalive-dai01.akamaized.net/Content/HLS/Live/channel(575b93c5-be31-ee34-6285-14620fd14048)/index.m3u8"]}, {"g": "Québec et Canada", "n": "LCN", "d": "Information continue · Réservée au Canada", "u": ["https://tvalive.akamaized.net/hls/live/2014213/tvan01/tvan01.m3u8"]}, {"g": "Québec et Canada", "n": "Savoir média", "d": "Éducation et culture", "u": ["https://hls.savoir.media/live/stream.m3u8"]}, {"g": "Québec et Canada", "n": "Noovo Cinéma", "d": "Films en continu (avec pubs)", "u": ["https://dk4ogs46bjxcw.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-xr1ct045l70mz/Noovo_Cinema.m3u8"]}, {"g": "Québec et Canada", "n": "Noovo Comédies", "d": "Humour en continu (avec pubs)", "u": ["https://d2s8iafdyzconc.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-6x2p3ho0vw00a/Noovo_Comedies_Home.m3u8"]}, {"g": "Québec et Canada", "n": "Noovo Téléréalités", "d": "Téléréalité en continu (avec pubs)", "u": ["https://d29qczaufx5vc3.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-dxg2k6h0o2l6i/Noovo_Telerealites.m3u8"]}, {"g": "Info internationale", "n": "France 24", "d": "Information internationale en français", "u": ["https://live.france24.com/hls/live/2037179/F24_FR_HI_HLS/master_5000.m3u8", "https://live.france24.com/hls/live/2037179-b/F24_FR_HI_HLS/master_5000.m3u8", "https://live.france24.com/hls/live/2037179/F24_FR_HI_HLS/master_2300.m3u8"]}, {"g": "Info internationale", "n": "Euronews", "d": "Information européenne en français", "u": ["https://cdn-euronews.akamaized.net/live/eds/euronews-fr/25026/index.m3u8"]}, {"g": "Info internationale", "n": "TV5Monde Info", "d": "Information francophone", "u": ["https://ott.tv5monde.com/Content/HLS/Live/channel(info)/variant.m3u8", "https://tvf-tvfm.otteravision.com/tvf/tvfm/tvfm_720.m3u8"]}, {"g": "Info internationale", "n": "i24NEWS", "d": "Information internationale en français", "u": ["https://i24newsfrench-cdn.encoders.immergo.tv/master.m3u8", "https://bcovlive-a.akamaihd.net/41814196d97e433fb401c5e632d985e9/eu-central-1/5377161796001/playlist.m3u8"]}, {"g": "Info internationale", "n": "Africanews", "d": "Information africaine en français", "u": ["https://cdn-euronews.akamaized.net/live/eds/africanews-fr/25050/index.m3u8"]}, {"g": "Info internationale", "n": "Al Jazeera (arabe)", "d": "Information en arabe", "u": ["https://live-hls-web-aja.getaj.net/AJA/index.m3u8", "https://live-hls-v3-aja.getaj.net/AJA-V3/index.m3u8"]}, {"g": "France", "n": "BFM TV", "d": "Information continue", "u": ["https://live-cdn-stream-euw1.bfmtv.bct.nextradiotv.com/master.m3u8"]}, {"g": "France", "n": "BFM Business", "d": "Économie et finances", "u": ["https://live-cdn-stream-euw1.bfmb.bct.nextradiotv.com/master.m3u8"]}, {"g": "France", "n": "BFM Lyon", "d": "Information locale", "u": ["https://live-cdn-bfmtvlyo-euw1.bfmtv.bct.nextradiotv.com/master.m3u8"]}, {"g": "France", "n": "Le Figaro TV", "d": "Information et débats", "u": ["https://static.lefigaro.fr/secom/tnt.m3u8", "https://figarotv-live.freecaster.com/live/freecaster/figarotv.m3u8"]}, {"g": "France", "n": "20 Minutes TV", "d": "Information et divertissement", "u": ["https://live-20minutestv.digiteka.com/1961167769/index.m3u8"]}, {"g": "France", "n": "Arte", "d": "Culture · Souvent réservée à l'Europe", "u": ["https://artesimulcast.akamaized.net/hls/live/2031003/artelive_fr/index.m3u8"]}, {"g": "France", "n": "BFM2", "d": "Documentaires et magazines", "u": ["https://d1ib1gsg71oarf.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-scp7wda722jph/BFM2_FR.m3u8"]}, {"g": "France", "n": "RMC Découverte", "d": "Documentaires en continu", "u": ["https://d16zzycxcd0m0r.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-hixvx5kymecr9/RMC_Decouverte_FR.m3u8"]}, {"g": "France", "n": "KTO", "d": "Chaîne catholique", "u": ["https://live-kto.akamaized.net/hls/live/2033284/KTO/master.m3u8"]}, {"g": "Belgique", "n": "RTL-TVI", "d": "Généraliste · Pas toujours en direct", "u": ["https://tvi-live-hls.akamaized.net/hls/live/2038650/TVI-Live-HLS/master.m3u8"]}, {"g": "Belgique", "n": "BX1", "d": "Bruxelles", "u": ["https://dlgt0tdl2hpq3.cloudfront.net/rtbf/clr-rtbf/7ec67c8d/index.m3u8", "https://59959724487e3.streamlock.net/stream/live/playlist.m3u8"]}, {"g": "Belgique", "n": "Trends Z", "d": "Économie", "u": ["https://d1hz1p2gea2zy4.cloudfront.net/live/rmgtv/RMG-TRENDSZFR-LIVE/index.m3u8"]}, {"g": "Belgique", "n": "TV Lux", "d": "Province de Luxembourg", "u": ["https://tvlocales-live.freecaster.com/tvlux/95d2f632-0780-4ac1-9895-9e50212dd3b6/95d2f632-0780-4ac1-9895-9e50212dd3b6.isml/master.m3u8"]}, {"g": "Belgique", "n": "Télé MB", "d": "Mons et Borinage", "u": ["https://tvlocales-live.freecaster.com/telemb/95d2f6ca-817a-48c0-aba5-6323a621c2d6/95d2f6ca-817a-48c0-aba5-6323a621c2d6.isml/master.m3u8"]}, {"g": "Belgique", "n": "TVcom", "d": "Brabant wallon", "u": ["https://tvlocales-live.freecaster.com/tvcom/95d2f656-ba85-4e13-affc-f1936be1a86d/95d2f656-ba85-4e13-affc-f1936be1a86d.isml/master.m3u8"]}, {"g": "Belgique", "n": "Qu4tre", "d": "Liège", "u": ["https://tvlocales-live.freecaster.com/rtc/95d2f6ec-22f7-4027-b23d-d5372116b2ad/95d2f6ec-22f7-4027-b23d-d5372116b2ad.isml/master.m3u8"]}, {"g": "Suisse", "n": "RTS Info", "d": "Information continue", "u": ["https://rtsinfo-d.akamaized.net/out/v1/2b7ae2e1ba3f43c6aba15bced153baf5/index.m3u8"]}, {"g": "Suisse", "n": "Léman Bleu", "d": "Genève", "u": ["https://livevideo.infomaniak.com/streaming/livecast/naxoo/playlist.m3u8"]}, {"g": "Suisse", "n": "Canal 9", "d": "Valais", "u": ["https://livehd.vedge.infomaniak.com/livecast/livehd/master.m3u8"]}, {"g": "Suisse", "n": "Canal Alpha", "d": "Jura", "u": ["https://canalalphaju.vedge.infomaniak.com/livecast/ik:canalalphaju/playlist.m3u8"]}, {"g": "Suisse", "n": "TVM3", "d": "Musique", "u": ["https://livevideo.infomaniak.com/streaming/livecast/tvm3/playlist.m3u8"]}, {"g": "Afrique", "n": "Africa 24", "d": "Information africaine", "u": ["https://africa24.vedge.infomaniak.com/livecast/ik:africa24/manifest.m3u8"]}, {"g": "Jeunesse et séries", "n": "Caillou", "d": "Dessin animé en continu", "u": ["https://do7nccdsswstc.cloudfront.net/v1/manifest/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-1aso0bc668saa/a5233c83-f772-4a81-959a-45ec7877ef61/5.m3u8"]}, {"g": "Jeunesse et séries", "n": "TiVi5 Monde", "d": "Jeunesse francophone", "u": ["https://ott.tv5monde.com/Content/HLS/Live/channel(tivi5)/variant.m3u8"]}, {"g": "Jeunesse et séries", "n": "ADN TV+", "d": "Animation japonaise en français", "u": ["https://d3b73b34o7cvkq.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-gz2sgqzp076kf/adn.m3u8"]}, {"g": "Pluto TV", "n": "Pluto TV en français", "d": "S'ouvre dans ton navigateur (section « En français »)", "u": [], "w": "https://pluto.tv/"}];
+const RADIO=[{"g": "Montréal", "n": "98,5 Montréal", "d": "98,5 FM · Nouvelles et discussions", "u": ["https://playerservices.streamtheworld.com/api/livestream-redirect/CHMPFM.mp3", "https://playerservices.streamtheworld.com/api/livestream-redirect/CHMPFMAAC.aac"]}, {"g": "Montréal", "n": "CKOI 96,9", "d": "96,9 FM · Pop et humour", "u": ["https://playerservices.streamtheworld.com/api/livestream-redirect/CKOIFM.mp3", "https://playerservices.streamtheworld.com/api/livestream-redirect/CKOIFMAAC.aac"]}, {"g": "Montréal", "n": "Rythme 105,7", "d": "105,7 FM · Succès d'hier et d'aujourd'hui", "u": ["https://playerservices.streamtheworld.com/api/livestream-redirect/CFGLFM.mp3", "https://playerservices.streamtheworld.com/api/livestream-redirect/CFGLFMAAC.aac"]}, {"g": "Montréal", "n": "Énergie 94,3", "d": "94,3 FM · Rock et pop", "u": ["https://playerservices.streamtheworld.com/api/livestream-redirect/CKMFFM.mp3", "https://playerservices.streamtheworld.com/api/livestream-redirect/CKMFFMAAC.aac"]}, {"g": "Montréal", "n": "Rouge 107,3", "d": "107,3 FM · Pop adulte", "u": ["https://playerservices.streamtheworld.com/api/livestream-redirect/CITEFM.mp3", "https://playerservices.streamtheworld.com/api/livestream-redirect/CITEFMAAC.aac"]}, {"g": "Montréal", "n": "ICI Première Montréal", "d": "95,1 FM · Radio-Canada, information", "u": [], "q": "ICI Premiere Montreal"}, {"g": "Montréal", "n": "ICI Musique", "d": "100,7 FM · Radio-Canada, musique", "u": [], "q": "ICI Musique"}, {"g": "Montréal", "n": "Radio Classique 99,5", "d": "99,5 FM · Musique classique", "u": ["https://playerservices.streamtheworld.com/api/livestream-redirect/CJPXFM.mp3", "https://playerservices.streamtheworld.com/api/livestream-redirect/CJPXFMAAC.aac"]}, {"g": "Montréal", "n": "CJAD 800", "d": "800 AM · Nouvelles (anglais)", "u": ["https://playerservices.streamtheworld.com/api/livestream-redirect/CJADAM.mp3", "https://playerservices.streamtheworld.com/api/livestream-redirect/CJADAMAAC.aac"]}, {"g": "Montréal", "n": "CHOM 97,7", "d": "97,7 FM · Rock (anglais)", "u": ["https://playerservices.streamtheworld.com/api/livestream-redirect/CHOMFM.mp3", "https://playerservices.streamtheworld.com/api/livestream-redirect/CHOMFMAAC.aac"]}];
+const $=s=>document.querySelector(s);
+const st=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('tr-'+k));localStorage.setItem('tr-'+k,JSON.stringify(v))}catch(e){return null}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const COUL=['#ff6b4a','#3d8bfd','#2fbf85','#a970ff','#e0a526','#ff5d9e','#29b6c9'];
+const col=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;return COUL[h%COUL.length]};
+const ini=n=>n.replace(/^(ICI|La|Le|Les)\s+/i,'').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)};
+const key=c=>c.n+'|'+(c.u[0]||c.q||'');
+let mode=st('mode')||'radio',grp='Tous',fav=st('fav')||{radio:[],tele:[]},mine=st('mine')||{radio:[],tele:[]};
+const all=()=>(mode==='radio'?RADIO:TV).concat(mine[mode].map(c=>Object.assign({mine:1,g:'Mes ajouts'},c)));
+/* thème sombre / clair */
+if(st('clair'))document.documentElement.classList.add('clair');
+$('#theme').onclick=()=>{const on=document.documentElement.classList.toggle('clair');st('clair',on)};
+/* onglets Radio / Télé */
+function setMode(m){mode=m;st('mode',m);grp='Tous';$('#q').value='';
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+ $('#ttl').textContent=m==='radio'?'Radio':'Télé';$('#q').placeholder=m==='radio'?'Chercher une station':'Chercher une chaîne';
+ $('#screen').classList.toggle('idle',m==='tele');document.body.classList.toggle('radio',m==='radio');
+ if(m==='radio'&&cur&&cur.vtv){vid.pause();if(hls){hls.destroy();hls=null}vid.removeAttribute('src');$('#screen').classList.remove('on');cur=null}draw()}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+/* liste */
+function draw(){
+ const L=all(),groups=['Tous','Favoris',...new Set(L.map(c=>c.g))];
+ $('#chips').innerHTML=groups.map(g=>`<button class="${g===grp?'on':''}">${g==='Favoris'?'★ ':''}${esc(g)}</button>`).join('');
+ const q=$('#q').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const F=fav[mode];let h='',last='';
+ const items=L.filter(c=>(grp==='Tous'||(grp==='Favoris'?F.includes(key(c)):c.g===grp))&&(!q||(c.n+' '+(c.d||'')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)));
+ if(grp==='Tous'&&!q){const fs=L.filter(c=>F.includes(key(c)));if(fs.length){h+='<div class="grp">★ Favoris</div>'+fs.map(row).join('')}}
+ for(const c of items){if(c.g!==last&&grp!=='Favoris'){h+=`<div class="grp">${esc(c.g)}</div>`;last=c.g}h+=row(c)}
+ if(!items.length)h+=`<div class="empty">${grp==='Favoris'?'Aucun favori pour l’instant. Touche l’étoile d’une chaîne pour l’ajouter ici.':'Rien trouvé.'}</div>`;
+ h+=`<button class="more" id="more">＋ Chercher d'autres ${mode==='radio'?'stations':'chaînes'} en ligne</button><div class="sig">Ma télé et ma radio · par Mouloud</div>`;
+ $('#list').innerHTML=h;rows=L}
+let rows=[],cur=null;
+function row(c){const k=key(c),on=fav[mode].includes(k),pl=cur&&key(cur)===k;
+ return `<div class="it${pl?' play':''}" data-k="${esc(k)}"><div class="tile" style="background:${col(c.n)}">${esc(ini(c.n))}</div><div class="tx"><b>${esc(c.n)}</b><span>${esc(c.d||'')}</span></div>${c.mine?`<button class="del" data-del="1" aria-label="Retirer">✕</button>`:''}<button class="st${on?' on':''}" data-st="1" aria-label="Favori">${on?'★':'☆'}</button></div>`}
+$('#chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;grp=b.textContent.replace('★ ','');draw()};
+$('#q').oninput=draw;
+$('#list').onclick=e=>{
+ if(e.target.id==='more'){openCat();return}
+ const it=e.target.closest('.it');if(!it)return;const c=rows.find(x=>key(x)===it.dataset.k);if(!c)return;
+ if(e.target.dataset.st){const F=fav[mode],i=F.indexOf(key(c));if(i<0){F.push(key(c));toast('Ajoutée aux favoris')}else F.splice(i,1);st('fav',fav);draw();return}
+ if(e.target.dataset.del){if(!confirm('Retirer « '+c.n+' » de tes ajouts ?'))return;mine[mode]=mine[mode].filter(x=>key(x)!==key(c));st('mine',mine);draw();return}
+ play(c)};
+/* lecture */
+const vid=$('#vid'),aud=$('#aud');let hls=null,tries=[],ti=0;
+const canHls=()=>vid.canPlayType('application/vnd.apple.mpegurl');
+function stopAll(){try{aud.pause()}catch(e){}try{vid.pause()}catch(e){}if(hls){hls.destroy();hls=null}}
+async function play(c){
+ if(c.w){window.open(c.w,'_blank');return}
+ stopAll();cur=c;draw();tries=c.u.slice();ti=0;
+ if(!tries.length&&c.q){toast('Je cherche le flux de '+c.n+'…');tries=await lookup(c.q);if(!tries.length){toast('Flux introuvable pour '+c.n);return}}
+ if(mode==='tele'){c.vtv=1;$('#screen').classList.add('on');$('#cap').textContent=c.n;$('#bar').classList.remove('on')}
+ else{$('#bar').classList.add('on');$('#bname').textContent=c.n;$('#binfo').textContent=c.d||'';const t=$('#btile');t.style.background=col(c.n);t.textContent=ini(c.n)}
+ meta(c);start()}
+function start(){
+ const u=tries[ti];if(!u){toast('Cette chaîne ne répond pas pour le moment');pp(false);return}
+ if(cur.vtv){
+  if(/\.m3u8/i.test(u)&&!canHls()&&window.Hls){hls=new Hls();hls.loadSource(u);hls.attachMedia(vid);hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal)next()})}
+  else vid.src=u;
+  vid.play().catch(()=>{})}
+ else{aud.src=u;aud.play().then(()=>pp(true)).catch(()=>{})}}
+function next(){ti++;start()}
+vid.onerror=()=>next();aud.onerror=()=>next();
+aud.onplaying=()=>pp(true);aud.onpause=()=>pp(false);
+function pp(on){$('#pp').innerHTML=on?'<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'}
+pp(false);
+$('#pp').onclick=()=>{if(aud.paused){if(aud.src)aud.play().catch(()=>start());}else aud.pause()};
+function meta(c){if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:c.n,artist:c.d||'',artwork:[{src:'icone-ubuntu.png',sizes:'180x180',type:'image/png'}]})}catch(e){}}}
+/* catalogue gratuit en ligne */
+const RB=['https://de1.api.radio-browser.info','https://de2.api.radio-browser.info','https://fi1.api.radio-browser.info','https://all.api.radio-browser.info'];
+async function rb(path){for(const s of RB){try{const r=await fetch(s+path,{signal:AbortSignal.timeout(9000)});if(r.ok)return await r.json()}catch(e){}}return []}
+async function lookup(q){const r=await rb('/json/stations/search?name='+encodeURIComponent(q)+'&hidebroken=true&order=votes&reverse=true&limit=5');return r.map(x=>x.url_resolved).filter(u=>u&&u.startsWith('https://'))}
+let iptv=null;
+async function loadIptv(){if(iptv)return iptv;toast('Chargement du catalogue télé…');
+ const [ch,sm]=await Promise.all([fetch('https://iptv-org.github.io/api/channels.json').then(r=>r.json()),fetch('https://iptv-org.github.io/api/streams.json').then(r=>r.json())]);
+ const fr=new Map(ch.filter(c=>(c.languages||[]).includes('fra')||['CA','FR','BE','CH','LU','MC','SN','CI','CM','HT','DZ','MA','TN'].includes(c.country)).map(c=>[c.id,c]));
+ const seen=new Set();iptv=[];for(const s of sm){const c=fr.get(s.channel);if(!c||!s.url||!s.url.startsWith('https://')||seen.has(c.id))continue;seen.add(c.id);iptv.push({n:c.name,d:(c.country||'')+(c.categories&&c.categories.length?' · '+c.categories.join(', '):''),u:[s.url]})}
+ return iptv}
+function openAdd(){$('#addT').textContent=mode==='radio'?'Ajouter une station':'Ajouter une chaîne';$('#aNom').value='';$('#aUrl').value='';$('#mAdd').classList.add('on')}
+function addMine(c){if(mine[mode].some(x=>x.u[0]===c.u[0])){toast('Déjà dans tes ajouts');return}mine[mode].push({n:c.n,d:c.d||'Ajout personnel',u:c.u});st('mine',mine);draw();toast('« '+c.n+' » ajoutée dans Mes ajouts')}
+$('#add').onclick=openAdd;$('#aNo').onclick=()=>$('#mAdd').classList.remove('on');
+$('#aOk').onclick=()=>{const n=$('#aNom').value.trim(),u=$('#aUrl').value.trim();if(!n||!/^https?:\/\//i.test(u)){toast('Il faut un nom et une adresse qui commence par http');return}
+ if(u.startsWith('http://'))toast('Attention : une adresse en http:// risque d’être bloquée sur iPhone');addMine({n,u:[u]});$('#mAdd').classList.remove('on')};
+$('#aCat').onclick=()=>{$('#mAdd').classList.remove('on');openCat()};
+function openCat(){$('#catT').textContent=mode==='radio'?'Catalogue de radios':'Catalogue de télés francophones';$('#cq').value='';$('#res').innerHTML='<div class="empty">Tape un nom, une ville ou un genre.</div>';$('#mCat').classList.add('on')}
+$('#cNo').onclick=()=>$('#mCat').classList.remove('on');
+let cres=[],ct=null;
+$('#cq').oninput=()=>{clearTimeout(ct);ct=setTimeout(searchCat,450)};
+async function searchCat(){const q=$('#cq').value.trim();if(q.length<2)return;$('#res').innerHTML='<div class="empty">Recherche…</div>';
+ try{if(mode==='radio'){const r=await rb('/json/stations/search?name='+encodeURIComponent(q)+'&hidebroken=true&order=votes&reverse=true&limit=40');
+   cres=r.filter(x=>(x.url_resolved||'').startsWith('https://')).map(x=>({n:x.name.trim(),d:[x.country,x.tags&&x.tags.split(',').slice(0,2).join(', ')].filter(Boolean).join(' · '),u:[x.url_resolved]}))}
+  else{const L=await loadIptv(),k=q.toLowerCase();cres=L.filter(c=>(c.n+' '+c.d).toLowerCase().includes(k)).slice(0,40)}}
+ catch(e){$('#res').innerHTML='<div class="empty">Le catalogue ne répond pas. Réessaie dans un moment.</div>';return}
+ $('#res').innerHTML=cres.length?cres.map((c,i)=>`<div class="it" data-i="${i}"><div class="tile" style="background:${col(c.n)}">${esc(ini(c.n))}</div><div class="tx"><b>${esc(c.n)}</b><span>${esc(c.d)}</span></div><button class="addc" data-a="${i}" aria-label="Ajouter">＋</button></div>`).join(''):'<div class="empty">Rien trouvé.</div>'}
+$('#res').onclick=e=>{const it=e.target.closest('.it');if(!it)return;const c=cres[+it.dataset.i];
+ if(e.target.dataset.a!==undefined){addMine(c);return}
+ $('#mCat').classList.remove('on');play(Object.assign({},c))};
+/* lecteur de secours pour les navigateurs sans HLS (pas l'iPhone) */
+if(!canHls()){const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';document.head.appendChild(s)}
+setMode(mode);
+}
+</script>
+</body></html>
